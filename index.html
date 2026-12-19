@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Boss Eye</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B7A4B">
+<style>
+:root{--bg:#F3F6F5;--card:#fff;--ink:#14213D;--mute:#5B6678;--green:#0B7A4B;--gl:#DDF1E6;--owe:#C2570C;--ol:#FCE9D9;--line:#DCE3E0;box-sizing:border-box}
+@media(prefers-color-scheme:dark){:root{--bg:#0E1A1A;--card:#16282A;--ink:#EAF2EF;--mute:#9FB2B0;--green:#4CD08C;--gl:#15392B;--owe:#FFA45C;--ol:#3A2A1B;--line:#27403F}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Trebuchet MS","Segoe UI",system-ui,sans-serif;max-width:480px;margin-inline:auto;padding:env(safe-area-inset-top,0px) 0 90px}
+h1{font-size:22px;margin:0}h2{font-size:20px;margin:18px 0 8px}
+header{padding:16px 16px 4px;display:flex;align-items:center;gap:10px}header .t{flex:1}header p{margin:0;color:var(--mute);font-size:15px}
+main,.screen{padding:8px 16px}
+.screen,.view{display:none}.screen.on,.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.big{font-size:36px;font-weight:800;line-height:1.1}.mute{color:var(--mute);font-size:15px}
+.owe{background:var(--ol);border-color:transparent}.owe .big{color:var(--owe)}
+.ok{background:var(--gl);border-color:transparent}.ok .big{color:var(--green)}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px 16px;min-height:52px;background:var(--green);color:#fff;width:100%;cursor:pointer;display:block;text-align:center;text-decoration:none;margin:8px 0}
+button:disabled{opacity:.6}
+button.alt,.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+button.sm,.btn.sm{width:auto;min-height:44px;padding:8px 14px;display:inline-block;margin:6px 6px 0 0}
+label{display:block;font-weight:700;margin:12px 0 4px}
+input{font:inherit;width:100%;padding:13px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.chips{display:flex;gap:8px}.chips button{margin:0;background:var(--card);color:var(--ink);border:2px solid var(--line);padding:10px 4px;font-size:15px}
+.chips button.sel{border-color:var(--green);background:var(--gl)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;display:none;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.on{display:flex}
+nav button{background:none;color:var(--mute);border-radius:0;margin:0;padding:10px 2px;font-size:13px;min-height:60px}
+nav button.on{color:var(--green)}nav span{display:block;font-size:22px}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;max-width:448px;margin:auto;background:var(--ink);color:var(--bg);padding:14px;border-radius:12px;display:none;text-align:center;font-weight:700;z-index:9}
+a{color:var(--green)}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:16px;border-radius:18px 18px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+.sheet p{margin:8px 0}
+.spin{width:28px;height:28px;border:4px solid var(--line);border-top-color:var(--green);border-radius:50%;animation:sp 1s linear infinite;margin:24px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tag{font-size:13px;font-weight:700;padding:3px 8px;border-radius:20px;background:var(--gl);color:var(--green)}
+.tag.o{background:var(--ol);color:var(--owe)}
+#offline{display:none;position:fixed;top:0;left:0;right:0;z-index:30;background:var(--owe);color:#fff;text-align:center;padding:6px 10px;font-size:14px;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+ <svg width="44" height="44" viewBox="0 0 48 48" aria-label="Boss Eye logo"><path d="M3 24C9 12 17 7 24 7s15 5 21 17c-6 12-14 17-21 17S9 36 3 24z" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/><circle cx="24" cy="24" r="10" fill="var(--green)"/><circle cx="24" cy="24" r="7" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="2 2"/><circle cx="24" cy="24" r="3" fill="#fff"/></svg>
+ <div class="t"><h1>Boss Eye</h1><p id="bn">Know your business, anywhere.</p></div>
+ <button class="alt sm" id="outBtn" style="display:none;font-size:22px;padding:6px 12px;margin:0" aria-label="Settings" onclick="openSet()">⚙️</button>
+</header>
+
+<section class="screen on" id="boot">
+ <div class="spin" id="bsp"></div>
+ <p class="mute" id="bmsg" style="text-align:center">Loading…</p>
+ <button id="retry" style="display:none" onclick="location.reload()">Try again</button>
+</section>
+
+<section class="screen" id="auth">
+ <div class="chips" style="margin-top:14px"><button id="t-in" class="sel" onclick="tab(false)">Log in</button><button id="t-up" onclick="tab(true)">Create account</button></div>
+ <label for="em">Email</label><input id="em" type="email" autocomplete="email" placeholder="you@example.com">
+ <label for="pw">Password (at least 6 characters)</label><input id="pw" type="password" autocomplete="current-password">
+ <div id="up-extra" style="display:none">
+  <label for="pw2">Type the password again</label><input id="pw2" type="password" autocomplete="new-password">
+  <label style="font-weight:400;display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="agree" style="width:auto;margin-top:5px"><span>I agree to the <a href="#" onclick="openTerms();return false">Terms and Conditions</a></span></label>
+ </div>
+ <button id="authBtn" onclick="auth()">Log in</button>
+ <p class="mute" style="text-align:center"><a href="#" onclick="forgot();return false">Forgot password?</a></p>
+ <p class="mute" style="text-align:center"><a href="#" onclick="setLang('en');return false">English</a> · <a href="#" onclick="setLang('sw');return false">Kiswahili</a></p>
+</section>
+
+<section class="screen" id="newpw">
+ <h2>Choose a new password</h2>
+ <label for="np">New password</label><input id="np" type="password" autocomplete="new-password">
+ <button onclick="setNewPw()">Save password</button>
+</section>
+
+<section class="screen" id="setup">
+ <h2>Name your business</h2>
+ <label for="bname">Business name</label><input id="bname" placeholder="Example: Mama Joy Shop">
+ <button onclick="makeBiz()">Start</button>
+</section>
+
+<main class="screen" id="app">
+ <section class="view on" id="home">
+  <div class="card ok"><div class="mute">You made today</div><div class="big" id="hToday">0</div></div>
+  <div class="card owe"><div class="mute">People owe you</div><div class="big" id="hOwed">0</div><button class="alt sm" onclick="go('debts')">See who owes</button></div>
+  <button onclick="go('sell')">+ Record a sale</button>
+  <button class="alt" onclick="go('staff')">Who is at work today?</button>
+  <h2>Recent sales</h2><div id="recent"></div>
+ </section>
+ <section class="view" id="sell">
+  <h2>Record a sale</h2>
+  <label for="item">What did you sell?</label><input id="item" placeholder="Example: 2kg sugar">
+  <label for="amt">How much? (KES)</label><input id="amt" type="number" inputmode="numeric" placeholder="Example: 300">
+  <label for="cust">Customer name</label><input id="cust" placeholder="Example: Mama Joy">
+  <label for="ph">Customer phone</label><input id="ph" type="tel" inputmode="tel" placeholder="07XX XXX XXX">
+  <label>How did they pay?</label>
+  <div class="chips"><button id="p-cash" class="sel" onclick="pay('cash')">Cash</button><button id="p-mpesa" onclick="pay('mpesa')">M-Pesa</button><button id="p-credit" onclick="pay('credit')">Pay later</button></div>
+  <p class="mute" id="payHelp">Customer paid you cash.</p>
+  <button id="saveBtn" onclick="saveSale()">Save sale</button>
+ </section>
+ <section class="view" id="debts"><h2>Who owes you</h2><div id="debtList"></div></section>
+ <section class="view" id="staff">
+  <h2>Staff today</h2><div id="staffList"></div>
+  <label for="sn">Add a worker</label><input id="sn" placeholder="Worker name">
+  <button class="alt" onclick="addStaff()">Add worker</button>
+ </section>
+ <section class="view" id="report"><h2>This month</h2><div id="repBox"></div><a class="btn" id="repWa" target="_blank" rel="noopener">Send report on WhatsApp</a></section>
+</main>
+<div class="modal" id="setM"><div class="sheet">
+ <div class="row"><h2 style="margin:0">Settings</h2><button class="alt sm" style="margin:0" onclick="closeM('setM')">Close</button></div>
+ <p class="mute" id="setEmail"></p>
+ <div id="adminBox"></div>
+ <h2>Language</h2>
+ <div class="chips"><button id="l-en" class="sel" onclick="setLang('en')">English</button><button id="l-sw" onclick="setLang('sw')">Kiswahili</button></div>
+ <button class="alt" onclick="openTerms()">Terms and Conditions</button>
+ <h2>Log out</h2>
+ <p class="mute">Type your Boss Eye password to log out.</p>
+ <input id="outpw" type="password" autocomplete="current-password" placeholder="Your password">
+ <button onclick="logout()">Log out</button>
+ <p class="mute" style="text-align:center"><a href="#" onclick="forgot(true);return false">Forgot password?</a></p>
+</div></div>
+<div class="modal" id="termsM"><div class="sheet">
+ <h2 style="margin-top:0">Terms and Conditions</h2>
+ <p class="mute">Last updated: 19 December 2026</p>
+ <p><b>1. What Boss Eye is.</b> Boss Eye helps small businesses record sales, debts, staff attendance and monthly summaries.</p>
+ <p><b>2. Your account.</b> Keep your password private. You are responsible for what happens under your account.</p>
+ <p><b>3. Your data.</b> The records you enter belong to you. They are stored with our database provider, Supabase, and protected so other users cannot see your business. We do not sell your data. The app admin can see overall numbers, such as how many people use the app. We will not read your business records unless you ask us to fix a problem or the law requires it.</p>
+ <p><b>4. Customer information.</b> If you enter customers’ names and phone numbers, use them only for your business, such as reminding about a debt, and follow Kenya’s Data Protection Act.</p>
+ <p><b>5. Messages and payments.</b> WhatsApp reminders open WhatsApp on your phone and you send them yourself. Boss Eye does not hold, send or receive your money. The M-Pesa option only records a payment that has already happened.</p>
+ <p><b>6. No guarantees.</b> Boss Eye is provided as it is. We try to keep it working and your records safe, but we cannot promise there will be no errors or downtime. Keep your own backup of important records. Boss Eye is not accounting, tax or legal advice.</p>
+ <p><b>7. Fair use.</b> Do not use Boss Eye for anything illegal, to harass people, or to try to enter other people’s accounts. We may close accounts that do.</p>
+ <p><b>8. Changes.</b> We may update these terms and the app. If you keep using Boss Eye after a change, you accept the new terms.</p>
+ <p><b>9. Contact.</b> brysonkisanya2@gmail.com</p>
+ <button onclick="closeM('termsM')">OK</button>
+</div></div>
+<div class="modal" id="rcM"><div class="sheet">
+ <div class="card" id="rcBody" style="text-align:center"></div>
+ <a class="btn" id="rcWa" target="_blank" rel="noopener">Send receipt on WhatsApp</a>
+ <button class="alt" onclick="closeM('rcM')">Close</button>
+</div></div>
+<div class="modal" id="editM"><div class="sheet">
+ <div class="row"><h2 style="margin:0">Edit sale</h2><button class="alt sm" style="margin:0" onclick="closeM('editM')">Close</button></div>
+ <label for="e-item">What did you sell?</label><input id="e-item">
+ <label for="e-amt">How much? (KES)</label><input id="e-amt" type="number" inputmode="numeric">
+ <label for="e-cust">Customer name</label><input id="e-cust">
+ <label for="e-ph">Customer phone</label><input id="e-ph" type="tel" inputmode="tel">
+ <label>How did they pay?</label>
+ <div class="chips"><button id="e-cash" onclick="epay('cash')">Cash</button><button id="e-mpesa" onclick="epay('mpesa')">M-Pesa</button><button id="e-credit" onclick="epay('credit')">Pay later</button></div>
+ <button onclick="saveEdit()">Save changes</button>
+ <button class="alt" style="color:var(--owe)" onclick="delSale()">Delete this sale</button>
+</div></div>
+<div id="offline">No internet. Some things may not work.</div>
+<div id="toast"></div>
+<nav id="nav">
+ <button class="on" data-v="home" onclick="go('home')"><span>🏠</span>Home</button>
+ <button data-v="sell" onclick="go('sell')"><span>🛒</span>Sell</button>
+ <button data-v="debts" onclick="go('debts')"><span>📒</span>Debts</button>
+ <button data-v="staff" onclick="go('staff')"><span>👥</span>Staff</button>
+ <button data-v="report" onclick="go('report')"><span>📊</span>Report</button>
+</nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+var sb=supabase.createClient("https://ofincsgcgoxtcqgsaiym.supabase.co","sb_publishable_IzUa_tgNRETlUZO2ESSbTg_uOy6fJWv");
+var U=null,B=null,S=[],W=[],A=[],mode="cash",busy=false,rec=false,up=false;
+sb.auth.onAuthStateChange(function(ev){if(ev==="PASSWORD_RECOVERY"){rec=true;show("newpw")}});
+function $(x){return document.getElementById(x)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function k(n){return "KES "+Math.round(n).toLocaleString("en-US")}
+function toast(m){if(/failed to fetch|networkerror|load failed/i.test(m))m="No internet. Check your connection.";m=t(m);var e=$("toast");e.textContent=m;e.style.display="block";clearTimeout(e._h);e._h=setTimeout(function(){e.style.display="none"},3500)}
+function show(id){["boot","auth","setup","app","newpw"].forEach(function(x){$(x).classList.toggle("on",x===id)});$("nav").classList.toggle("on",id==="app");$("outBtn").style.display=(id==="auth"||id==="newpw"||id==="boot")?"none":"inline-block"}
+function go(v){
+ document.querySelectorAll(".view").forEach(function(e){e.classList.toggle("on",e.id===v)});
+ document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===v)});
+ draw();window.scrollTo(0,0);
+}
+async function boot(){
+ try{var r=await sb.auth.getSession();U=r.data.session?r.data.session.user:null}catch(e){}
+ U?enter():show("auth");
+}
+function tab(x){up=x;$("t-in").classList.toggle("sel",!x);$("t-up").classList.toggle("sel",x);$("up-extra").style.display=x?"block":"none";$("authBtn").textContent=t(x?"Create account":"Log in");$("pw").autocomplete=x?"new-password":"current-password"}
+async function auth(){
+ var e=$("em").value.trim(),p=$("pw").value;
+ if(!e||p.length<6){toast("Write your email and a password of 6 or more characters.");return}
+ if(up){
+  if(p!==$("pw2").value){toast("The two passwords are not the same.");return}
+  if(!$("agree").checked){toast("Please agree to the Terms and Conditions.");return}
+ }
+ $("authBtn").disabled=true;
+ var r=up?await sb.auth.signUp({email:e,password:p}):await sb.auth.signInWithPassword({email:e,password:p});
+ $("authBtn").disabled=false;
+ if(r.error){toast(r.error.message);return}
+ if(!r.data.session){toast("Check your email to confirm your account, then log in.");return}
+ U=r.data.session.user;enter();
+}
+async function forgot(inApp){
+ var e=inApp&&U?U.email:$("em").value.trim();
+ if(!e){toast("Write your email first.");return}
+ var r=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
+ toast(r.error?r.error.message:"We sent a password reset link to "+e+".");
+}
+async function setNewPw(){
+ var p=$("np").value;
+ if(p.length<6){toast("Use 6 or more characters.");return}
+ var r=await sb.auth.updateUser({password:p});
+ if(r.error){toast(r.error.message);return}
+ rec=false;toast("Password changed.");
+ var g=await sb.auth.getSession();U=g.data.session?g.data.session.user:null;U?enter():show("auth");
+}
+function closeM(id){$(id).classList.remove("on")}
+function openTerms(){$("termsM").classList.add("on")}
+async function openSet(){
+ $("setEmail").textContent=U?U.email:"";$("outpw").value="";$("adminBox").innerHTML="";$("setM").classList.add("on");
+ var r=await sb.rpc("admin_stats");
+ if(!r.error&&r.data){var s=r.data;
+  $("adminBox").innerHTML='<div class="card ok"><b>Admin</b><div class="row"><span>People signed up</span><b>'+s.users+'</b></div><div class="row"><span>New this week</span><b>'+s.new_7d+'</b></div><div class="row"><span>Businesses</span><b>'+s.businesses+'</b></div><div class="row"><span>Sales recorded</span><b>'+s.sales+'</b></div></div>';
+ }
+}
+async function logout(){
+ var p=$("outpw").value;
+ if(!p){toast("Type your password to log out.");return}
+ var r=await sb.auth.signInWithPassword({email:U.email,password:p});
+ if(r.error){toast("Wrong password. Try again.");return}
+ await sb.auth.signOut();U=null;B=null;loaded=false;S=[];W=[];A=[];closeM("setM");show("auth");
+}
+async function enter(){
+ if(rec){show("newpw");return}
+ var r=await sb.from("businesses").select("*").limit(1);
+ if(r.error){$("bsp").style.display="none";$("bmsg").textContent=t("Could not load. Check your internet.");$("retry").style.display="block";show("boot");return}
+ B=r.data[0];
+ if(!B){show("setup");return}
+ $("bn").textContent=B.name;show("app");await load();go("home");
+}
+async function makeBiz(){
+ var n=$("bname").value.trim();if(!n){toast("Please write your business name.");return}
+ var r=await sb.from("businesses").insert({name:n});
+ if(r.error){toast(r.error.message);return}
+ enter();
+}
+async function load(){
+ if(!loaded){loading=true;loadErr=false;draw()}
+ var r;
+ try{r=await Promise.all([
+  sb.from("sales").select("*").eq("business_id",B.id).order("created_at",{ascending:false}),
+  sb.from("staff").select("*").eq("business_id",B.id).order("created_at"),
+  sb.from("attendance").select("*").is("sign_out",null)])}catch(e){r=[{error:e},{},{}]}
+ if(r[0].error||r[1].error||r[2].error){if(!loaded)loadErr=true;loading=false;if(loaded)toast("Could not load. Check your internet.");draw();return}
+ S=r[0].data||[];W=r[1].data||[];A=r[2].data||[];loaded=true;loading=false;loadErr=false;draw();
+}
+function pay(m){
+ mode=m;["cash","mpesa","credit"].forEach(function(x){$("p-"+x).classList.toggle("sel",x===m)});
+ $("payHelp").textContent=t({cash:"Customer paid you cash.",mpesa:"Customer already paid you by M-Pesa. (The automatic payment request is coming soon.)",credit:"Customer will pay later. We will remember the debt."}[m]);
+}
+async function saveSale(){
+ if(busy)return;
+ var a=+$("amt").value,it=$("item").value.trim(),c=$("cust").value.trim(),p=$("ph").value.replace(/\s/g,"");
+ if(!it||!(a>0)){toast("Please write what you sold and the amount.");return}
+ if(mode==="credit"&&(!c||p.length<10)){toast("For Pay later, write the customer’s name and phone.");return}
+ busy=true;$("saveBtn").disabled=true;
+ var r=await sb.from("sales").insert({business_id:B.id,item:it,amount:a,customer:c||null,phone:p||null,pay_type:mode,paid:mode!=="credit"}).select().single();
+ busy=false;$("saveBtn").disabled=false;
+ if(r.error){toast("Not saved: "+r.error.message);return}
+ ["item","amt","cust","ph"].forEach(function(x){$(x).value=""});
+ toast("Sale saved.");await load();go("home");openReceipt(r.data.id);
+}
+async function markPaid(id){var r=await sb.from("sales").update({paid:true}).eq("id",id);if(r.error){toast(r.error.message);return}toast("Debt cleared.");await load()}
+async function addStaff(){
+ var n=$("sn").value.trim();if(!n){toast("Write the worker’s name.");return}
+ var r=await sb.from("staff").insert({business_id:B.id,name:n});
+ if(r.error){toast(r.error.message);return}
+ $("sn").value="";await load();
+}
+async function toggle(id){
+ var open=A.filter(function(a){return a.staff_id===id})[0];
+ var r=open?await sb.from("attendance").update({sign_out:new Date().toISOString()}).eq("id",open.id):await sb.from("attendance").insert({staff_id:id});
+ if(r.error){toast(r.error.message);return}
+ await load();
+}
+function phoneWa(p){p=String(p||"").replace(/\D/g,"");if(p.indexOf("254")===0)return p;return "254"+p.replace(/^0/,"")}
+var L="en",loaded=false,loading=false,loadErr=false,editId=null,emode="cash";
+var D={
+"Know your business, anywhere.":"Jua biashara yako, popote.","Loading…":"Inapakia…","Try again":"Jaribu tena",
+"Log in":"Ingia","Create account":"Fungua akaunti","Email":"Barua pepe","Password (at least 6 characters)":"Nenosiri (angalau herufi 6)",
+"Type the password again":"Andika nenosiri tena","I agree to the":"Nakubali","Terms and Conditions":"Masharti na Vigezo","Forgot password?":"Umesahau nenosiri?",
+"Choose a new password":"Chagua nenosiri jipya","New password":"Nenosiri jipya","Save password":"Hifadhi nenosiri",
+"Name your business":"Taja jina la biashara yako","Business name":"Jina la biashara","Start":"Anza",
+"You made today":"Umepata leo","People owe you":"Watu wanakudai","See who owes":"Tazama wanaodaiwa","+ Record a sale":"+ Andika mauzo",
+"Who is at work today?":"Nani yuko kazini leo?","Recent sales":"Mauzo ya hivi karibuni",
+"Record a sale":"Andika mauzo","What did you sell?":"Umeuza nini?","How much? (KES)":"Kiasi gani? (KES)","Customer name":"Jina la mteja",
+"Customer phone":"Simu ya mteja","How did they pay?":"Walilipaje?","Cash":"Pesa taslimu","Pay later":"Lipa baadaye","Save sale":"Hifadhi mauzo",
+"Example: 2kg sugar":"Mfano: sukari kilo 2","Example: 300":"Mfano: 300","Example: Mama Joy":"Mfano: Mama Joy","Example: Mama Joy Shop":"Mfano: Duka la Mama Joy",
+"Customer paid you cash.":"Mteja amekulipa pesa taslimu.",
+"Customer already paid you by M-Pesa. (The automatic payment request is coming soon.)":"Mteja tayari amekulipa kwa M-Pesa. (Ombi la malipo la moja kwa moja linakuja hivi karibuni.)",
+"Customer will pay later. We will remember the debt.":"Mteja atalipa baadaye. Tutakumbuka deni hilo.",
+"Who owes you":"Wanaokudai","Nobody owes you. Well done!":"Hakuna anayekudai. Hongera!","Remind on WhatsApp":"Kumbusha kwa WhatsApp","They paid":"Wamelipa",
+"Staff today":"Wafanyakazi leo","Add a worker":"Ongeza mfanyakazi","Add worker":"Ongeza mfanyakazi","Worker name":"Jina la mfanyakazi",
+"No workers yet. Add one below.":"Hakuna wafanyakazi bado. Ongeza mmoja hapa chini.","Sign in":"Ingia kazini","Sign out":"Ondoka kazini",
+"Not signed in":"Hajaingia","At work since":"Yuko kazini tangu",
+"This month":"Mwezi huu","Total sales":"Jumla ya mauzo","Sold on credit":"Zilizouzwa kwa deni","Still owed to you":"Bado unadaiwa","Send report on WhatsApp":"Tuma ripoti kwa WhatsApp",
+"Home":"Nyumbani","Sell":"Uza","Debts":"Madeni","Staff":"Wafanyakazi","Report":"Ripoti",
+"Settings":"Mipangilio","Close":"Funga","Language":"Lugha","Log out":"Toka","Type your Boss Eye password to log out.":"Andika nenosiri lako la Boss Eye ili utoke.","Your password":"Nenosiri lako",
+"Receipt":"Risiti","Item":"Bidhaa","Customer":"Mteja","Paid by":"Njia ya malipo","Amount":"Kiasi","Status":"Hali","Paid":"Imelipwa","Not paid yet":"Bado halijalipwa",
+"Thank you for your business!":"Asante kwa ununuzi wako!","Send receipt on WhatsApp":"Tuma risiti kwa WhatsApp",
+"Edit":"Rekebisha","Edit sale":"Rekebisha mauzo","Save changes":"Hifadhi mabadiliko","Delete this sale":"Futa mauzo haya","Owes":"Anadaiwa","today":"leo",
+"No sales yet. Record your first sale to begin.":"Hakuna mauzo bado. Andika mauzo yako ya kwanza ili uanze.",
+"No internet. Some things may not work.":"Hakuna intaneti. Baadhi ya vitu huenda visifanye kazi.",
+"No internet. Check your connection.":"Hakuna intaneti. Angalia muunganisho wako.",
+"Could not load. Check your internet.":"Imeshindikana kupakia. Angalia intaneti yako.",
+"Write your email and a password of 6 or more characters.":"Andika barua pepe yako na nenosiri la herufi 6 au zaidi.",
+"The two passwords are not the same.":"Manenosiri mawili hayafanani.","Please agree to the Terms and Conditions.":"Tafadhali kubali Masharti na Vigezo.",
+"Check your email to confirm your account, then log in.":"Angalia barua pepe yako kuthibitisha akaunti, kisha uingie.",
+"Write your email first.":"Andika barua pepe yako kwanza.","Use 6 or more characters.":"Tumia herufi 6 au zaidi.","Password changed.":"Nenosiri limebadilishwa.",
+"Type your password to log out.":"Andika nenosiri lako ili utoke.","Wrong password. Try again.":"Nenosiri si sahihi. Jaribu tena.",
+"Please write your business name.":"Tafadhali andika jina la biashara yako.","Please write what you sold and the amount.":"Tafadhali andika ulichouza na kiasi.",
+"For Pay later, write the customer’s name and phone.":"Kwa Lipa baadaye, andika jina na simu ya mteja.",
+"Sale saved.":"Mauzo yamehifadhiwa.","Sale updated.":"Mauzo yamerekebishwa.","Sale deleted.":"Mauzo yamefutwa.","Debt cleared.":"Deni limelipwa.",
+"Write the worker’s name.":"Andika jina la mfanyakazi.","Worker removed.":"Mfanyakazi ameondolewa.","Remove this worker?":"Umwondoe mfanyakazi huyu?",
+"Delete this sale? This cannot be undone.":"Ufute mauzo haya? Huwezi kurudisha."
+};
+function t(s){return L==="sw"&&D[s]?D[s]:s}
+function tr(root){
+ var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n,o;
+ while(n=w.nextNode()){
+  o=n._o;
+  if(o===undefined){var x=n.nodeValue.trim();if(!x||!D[x])continue;o=n._o=x;n._a=n.nodeValue.match(/^\s*/)[0];n._z=n.nodeValue.match(/\s*$/)[0]}
+  n.nodeValue=n._a+t(o)+n._z;
+ }
+ root.querySelectorAll("[placeholder]").forEach(function(e){
+  if(e._p===undefined){if(!D[e.placeholder])return;e._p=e.placeholder}
+  e.placeholder=t(e._p);
+ });
+}
+function setLang(l){
+ L=l;try{localStorage.setItem("be_lang",l)}catch(e){}
+ document.documentElement.lang=l;
+ ["en","sw"].forEach(function(x){$("l-"+x).classList.toggle("sel",x===l)});
+ tab(up);pay(mode);tr(document.body);if(B)draw();
+}
+function net(){$("offline").style.display=navigator.onLine?"none":"block"}
+function daysAgo(s){var d=new Date(),c=new Date(s.created_at);return c.toDateString()===d.toDateString()?0:Math.max(1,Math.round((d-c)/864e5))}
+function dago(n){if(n<=0)return t("today");if(L==="sw")return n===1?"jana":"siku "+n+" zilizopita";return n+" day"+(n>1?"s":"")+" ago"}
+function byId(id){return S.filter(function(x){return x.id===id})[0]}
+function openReceipt(id){
+ var s=byId(id);if(!s)return;
+ var no="#"+String(s.id).slice(0,6).toUpperCase(),dt=new Date(s.created_at).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+ var pm={cash:"Cash",mpesa:"M-Pesa",credit:"Pay later"}[s.pay_type],st=s.paid?"Paid":"Not paid yet",hr='<hr style="border:0;border-top:1px dashed var(--line);margin:12px 0">';
+ $("rcBody").innerHTML='<h2 style="margin:0">'+esc(B.name)+'</h2><div class="mute"><span>Receipt</span> '+no+' · '+dt+'</div>'+hr
+  +'<div class="row"><span>Item</span><b>'+esc(s.item)+'</b></div><div class="row"><span>Customer</span><b>'+esc(s.customer||"-")+'</b></div><div class="row"><span>Paid by</span><b>'+pm+'</b></div>'+hr
+  +'<div class="mute">Amount</div><div class="big">'+k(s.amount)+'</div><span class="tag'+(s.paid?'':' o')+'">'+st+'</span><p class="mute">Thank you for your business!</p>';
+ var tx=B.name+"\n"+t("Receipt")+" "+no+" · "+dt+"\n"+t("Item")+": "+s.item+"\n"+t("Amount")+": "+k(s.amount)+"\n"+t("Status")+": "+t(st)+"\n"+t("Thank you for your business!");
+ $("rcWa").href="https://wa.me/"+(s.phone?phoneWa(s.phone):"")+"?text="+encodeURIComponent(tx);
+ $("rcM").classList.add("on");tr($("rcM"));
+}
+function openEdit(id){
+ var s=byId(id);if(!s)return;
+ editId=id;$("e-item").value=s.item;$("e-amt").value=s.amount;$("e-cust").value=s.customer||"";$("e-ph").value=s.phone||"";
+ epay(s.pay_type);$("editM").classList.add("on");tr($("editM"));
+}
+function epay(m){emode=m;["cash","mpesa","credit"].forEach(function(x){$("e-"+x).classList.toggle("sel",x===m)})}
+async function saveEdit(){
+ var o=byId(editId),a=+$("e-amt").value,it=$("e-item").value.trim(),c=$("e-cust").value.trim(),p=$("e-ph").value.replace(/\s/g,"");
+ if(!o)return;
+ if(!it||!(a>0)){toast("Please write what you sold and the amount.");return}
+ if(emode==="credit"&&(!c||p.length<10)){toast("For Pay later, write the customer’s name and phone.");return}
+ var paid=emode==="credit"?(o.pay_type==="credit"?o.paid:false):true;
+ var r=await sb.from("sales").update({item:it,amount:a,customer:c||null,phone:p||null,pay_type:emode,paid:paid}).eq("id",editId);
+ if(r.error){toast(r.error.message);return}
+ closeM("editM");toast("Sale updated.");await load();
+}
+async function delSale(){
+ if(!confirm(t("Delete this sale? This cannot be undone.")))return;
+ var r=await sb.from("sales").delete().eq("id",editId);
+ if(r.error){toast(r.error.message);return}
+ closeM("editM");toast("Sale deleted.");await load();
+}
+async function delStaff(id){
+ if(!confirm(t("Remove this worker?")))return;
+ var r=await sb.from("staff").delete().eq("id",id);
+ if(r.error){toast(r.error.message);return}
+ toast("Worker removed.");await load();
+}
+function draw(){
+ if(!B)return;
+ var lists=["recent","debtList","staffList","repBox"];
+ if(loading&&!loaded){$("hToday").textContent="…";$("hOwed").textContent="…";lists.forEach(function(x){$(x).innerHTML='<div class="spin"></div>'});return}
+ if(loadErr&&!loaded){lists.forEach(function(x){$(x).innerHTML='<div class="card owe">'+esc(t("Could not load. Check your internet."))+'<button class="sm" onclick="load()">'+esc(t("Try again"))+'</button></div>'});return}
+ var d=new Date(),today=0,owed=0;
+ S.forEach(function(s){if(s.paid&&new Date(s.created_at).toDateString()===d.toDateString())today+=+s.amount;if(!s.paid)owed+=+s.amount});
+ $("hToday").textContent=k(today);$("hOwed").textContent=k(owed);
+ var rc=S.length?"":'<div class="card mute">No sales yet. Record your first sale to begin.</div>';
+ S.slice(0,8).forEach(function(s){
+  rc+='<div class="card"><div class="row"><b>'+esc(s.customer||s.item)+'</b><b>'+k(s.amount)+'</b></div><div class="mute">'+esc(s.item)+' · '+dago(daysAgo(s))+(s.paid?'':' · <span class="tag o">Owes</span>')+'</div>'
+   +'<button class="alt sm" onclick="openReceipt(\''+s.id+'\')">Receipt</button><button class="alt sm" onclick="openEdit(\''+s.id+'\')">Edit</button></div>';
+ });
+ $("recent").innerHTML=rc;
+ var dl="",u=S.filter(function(s){return !s.paid});
+ if(!u.length)dl='<div class="card ok">Nobody owes you. Well done!</div>';
+ u.forEach(function(s){
+  var msg=encodeURIComponent(L==="sw"
+   ?"Habari "+(s.customer||"")+", ni ukumbusho wa heshima kwamba unadaiwa "+k(s.amount)+" kwa "+s.item+" katika "+B.name+". Tafadhali lipa kwa M-Pesa unapoweza. Asante!"
+   :"Hello "+(s.customer||"")+", this is a friendly reminder that you owe "+k(s.amount)+" for "+s.item+" at "+B.name+". Please pay by M-Pesa when you can. Thank you!");
+  dl+='<div class="card"><div class="row"><b>'+esc(s.customer||"Customer")+'</b><b>'+k(s.amount)+'</b></div><div class="mute">'+esc(s.item)+' · '+dago(daysAgo(s))+'</div>'
+   +(s.phone?'<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/'+phoneWa(s.phone)+'?text='+msg+'">Remind on WhatsApp</a>':'')
+   +'<button class="alt sm" onclick="markPaid(\''+s.id+'\')">They paid</button><button class="alt sm" onclick="openEdit(\''+s.id+'\')">Edit</button></div>';
+ });
+ $("debtList").innerHTML=dl;
+ var sl=W.length?"":'<div class="card mute">No workers yet. Add one below.</div>';
+ W.forEach(function(w){
+  var o=A.filter(function(a){return a.staff_id===w.id})[0];
+  sl+='<div class="card row"><div><b>'+esc(w.name)+'</b><div class="mute">'+(o?t("At work since")+" "+new Date(o.sign_in).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):t("Not signed in"))+'</div></div>'
+   +'<div><button class="sm '+(o?'alt':'')+'" onclick="toggle(\''+w.id+'\')">'+(o?'Sign out':'Sign in')+'</button><button class="alt sm" aria-label="Remove" onclick="delStaff(\''+w.id+'\')">✕</button></div></div>';
+ });
+ $("staffList").innerHTML=sl;
+ var tot=0,cash=0,mp=0,cr=0;
+ S.filter(function(s){var c=new Date(s.created_at);return c.getMonth()===d.getMonth()&&c.getFullYear()===d.getFullYear()}).forEach(function(s){var a=+s.amount;tot+=a;if(s.pay_type==="cash")cash+=a;else if(s.pay_type==="mpesa")mp+=a;else cr+=a});
+ $("repBox").innerHTML='<div class="card ok"><div class="mute">Total sales</div><div class="big">'+k(tot)+'</div></div>'
+  +'<div class="card"><div class="row"><span>Cash</span><b>'+k(cash)+'</b></div><div class="row"><span>M-Pesa</span><b>'+k(mp)+'</b></div><div class="row"><span>Sold on credit</span><b>'+k(cr)+'</b></div></div>'
+  +'<div class="card owe"><div class="mute">Still owed to you</div><div class="big">'+k(owed)+'</div></div>';
+ $("repWa").href="https://wa.me/?text="+encodeURIComponent(L==="sw"
+  ?B.name+" ripoti: jumla ya mauzo "+k(tot)+", pesa taslimu "+k(cash)+", M-Pesa "+k(mp)+", bado unadaiwa "+k(owed)+"."
+  :B.name+" report: total sales "+k(tot)+", cash "+k(cash)+", M-Pesa "+k(mp)+", still owed "+k(owed)+".");
+ tr(document.body);
+}
+try{L=localStorage.getItem("be_lang")==="sw"?"sw":"en"}catch(e){}
+window.addEventListener("online",net);window.addEventListener("offline",net);net();setLang(L);
+boot();
+</script>
+</body>
+</html>
