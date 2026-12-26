@@ -153,14 +153,17 @@ body.vhome #fab.on{display:flex}
  <section class="view on" id="home">
   <div id="planBar" class="bossOnly"></div>
   <div id="lowBar" class="bossOnly"></div>
+  <div id="cashBar" class="bossOnly"></div>
   <div class="hello"><div class="hi" id="hiName">Hi 👋</div><div class="hibiz" id="hiBiz"></div></div>
   <div class="card workerOnly" id="wkCard"><div class="row"><div><b id="wkSt"></b><div class="mute" id="wkSince"></div></div><button class="sm" id="wkBtn" onclick="myClock()">Clock in</button></div></div>
   <div class="card ok workerOnly"><div class="mute">You made today</div><div class="big" id="hToday">0</div></div>
+  <div class="card workerOnly" id="wkClose"></div>
   <select class="bossOnly" id="period" onchange="setPeriod(this.value)" style="width:auto;min-width:170px;margin:6px 0 4px"><option value="today">Today</option><option value="week">This week</option><option value="month" selected>This month</option><option value="last">Last month</option></select>
   <div class="kpis bossOnly" id="kpis"></div>
   <div class="row" style="margin-top:20px"><h2 style="margin:0">Quick actions</h2><a href="#" class="lnk" id="qaMore" onclick="qaToggle();return false">View all →</a></div>
   <div class="qa" id="qa"></div>
   <div class="card owe bossOnly"><div class="mute">People owe you</div><div class="big" id="hOwed">0</div><button class="alt sm" onclick="go('debts')">See who owes</button></div>
+  <div id="pendList"></div>
   <h2>Recent sales</h2><div id="recent"></div>
   <div style="height:70px"></div>
  </section>
@@ -179,6 +182,7 @@ body.vhome #fab.on{display:flex}
   <button class="alt" id="stkBtn" style="display:none" onclick="stkNew()">📲 Send M-Pesa request (STK Push)</button>
  </section>
  <section class="view" id="debts"><h2>Who owes you</h2>
+  <button class="alt" onclick="openMp()">💬 Paste M-Pesa message</button>
   <input id="dsearch" type="search" oninput="draw()" placeholder="Search name, phone or item">
   <div class="chips" style="margin-top:10px"><button id="f-all" class="sel" onclick="dfil('all')">All</button><button id="f-old" onclick="dfil('old')">Oldest</button><button id="f-big" onclick="dfil('big')">Biggest</button><button id="f-7" onclick="dfil('7')">7+ days</button></div>
   <p class="mute" id="dsum"></p><div id="debtList"></div></section>
@@ -193,8 +197,12 @@ body.vhome #fab.on{display:flex}
  </section>
  <section class="view" id="more"><h2>More</h2>
   <button class="alt" onclick="go('staff')">👥 Staff</button>
+  <button class="alt" onclick="go('cust')">🧑‍🤝‍🧑 Customers</button>
   <button class="alt" onclick="go('exp')">💸 Expenses</button>
   <button class="alt" onclick="go('sup')">🚚 Suppliers</button>
+  <button class="alt" onclick="go('cclose')">💵 Cash closing</button>
+  <button class="alt" onclick="openMp()">💬 Paste M-Pesa message</button>
+  <button class="alt" onclick="openCat()">📣 Share catalogue</button>
   <button class="alt" onclick="go('report')">📊 Reports and profit</button>
   <button class="alt" onclick="openSet()">⚙️ Settings</button>
  </section>
@@ -202,9 +210,22 @@ body.vhome #fab.on{display:flex}
   <h2>Products and stock</h2>
   <div id="stStats"></div>
   <button onclick="openProd()">+ Add product</button>
+  <button class="alt" onclick="openCat()">📣 Share catalogue</button>
   <input id="ssearch" type="search" oninput="drawStock()" placeholder="Search products">
   <div class="chips" style="margin-top:10px"><button id="sf-all" class="sel" onclick="sfil('all')">All</button><button id="sf-low" onclick="sfil('low')">Low stock</button><button id="sf-out" onclick="sfil('out')">Out of stock</button></div>
   <div id="stockList" style="margin-top:6px"></div>
+ </section>
+ <section class="view" id="cust">
+  <h2>Customers</h2>
+  <input id="csearch" type="search" oninput="drawCust()" placeholder="Search name or phone">
+  <div id="custBox"></div>
+ </section>
+ <section class="view" id="cclose">
+  <h2>Cash closing</h2>
+  <p class="mute">At the end of the day, each person counts the cash they have. Boss Eye compares it with what the sales say.</p>
+  <label for="cl-date">Day</label><input id="cl-date" type="date" onchange="drawClose()">
+  <button onclick="openCloseDay()">Close my day</button>
+  <div id="clList"></div>
  </section>
  <section class="view" id="exp">
   <h2>Expenses</h2>
@@ -430,8 +451,44 @@ body.vhome #fab.on{display:flex}
  <button class="alt bossOnly" onclick="closeM('createM');openSupAdd()">🚚 Add supplier</button>
  <button class="alt bossOnly" onclick="closeM('createM');go('staff')">👥 Add or approve staff</button>
  <button class="alt workerOnly" onclick="closeM('createM');openWkStock()">📥 Record stock received</button>
+ <button class="alt" onclick="closeM('createM');openMp()">💬 Paste M-Pesa message</button>
+ <button class="alt workerOnly" onclick="closeM('createM');openCloseDay()">💵 Close my day</button>
+ <button class="alt bossOnly" onclick="closeM('createM');go('cust')">🧑‍🤝‍🧑 Customers</button>
 </div></div>
 <button id="fab" onclick="document.getElementById('createM').classList.add('on')">+ Create</button>
+<div class="modal" id="custM"><div class="sheet">
+ <div class="row"><h2 id="cu-name" style="margin:0"></h2><button class="alt sm" style="margin:0" onclick="closeM('custM')">Close</button></div>
+ <p class="mute" id="cu-phone"></p>
+ <div class="stat"><div class="card"><b id="cu-total">0</b><span class="mute">Total bought</span></div><div class="card"><b id="cu-paid">0</b><span class="mute">Paid</span></div><div class="card"><b id="cu-owed">0</b><span class="mute">Owes</span></div></div>
+ <a class="btn" id="cu-wa" target="_blank" rel="noopener">Send statement on WhatsApp</a>
+ <a class="btn alt" id="cu-call">Call</a>
+ <label for="cu-limit">Credit limit (KES). 0 = no limit</label><input id="cu-limit" type="number" inputmode="decimal">
+ <label for="cu-note">Note</label><input id="cu-note" autocomplete="off">
+ <button onclick="saveCust()">Save</button>
+ <h2>History</h2><div id="cu-hist"></div>
+</div></div>
+<div class="modal" id="mpM"><div class="sheet">
+ <div class="row"><h2 style="margin:0">Paste M-Pesa message</h2><button class="alt sm" style="margin:0" onclick="closeM('mpM')">Close</button></div>
+ <p class="mute">Copy the M-Pesa confirmation message from your SMS and paste it here. Boss Eye reads the amount and name and matches it to a debt. No fees.</p>
+ <textarea id="mp-txt"></textarea>
+ <button class="alt" onclick="pasteMp()">Paste from clipboard</button>
+ <button onclick="readMp()">Read message</button>
+ <div id="mp-res"></div>
+</div></div>
+<div class="modal" id="cdM"><div class="sheet">
+ <div class="row"><h2 style="margin:0">Close my day</h2><button class="alt sm" style="margin:0" onclick="closeM('cdM')">Close</button></div>
+ <p class="mute"><span>Expected from your cash sales today</span>: <b id="cd-exp">KES 0</b></p>
+ <label for="cd-cnt">Cash you counted</label><input id="cd-cnt" type="number" inputmode="decimal">
+ <label for="cd-note">Note (optional)</label><input id="cd-note" autocomplete="off">
+ <button onclick="saveClose()">Save</button>
+</div></div>
+<div class="modal" id="catM"><div class="sheet">
+ <div class="row"><h2 style="margin:0">Share catalogue</h2><button class="alt sm" style="margin:0" onclick="closeM('catM')">Close</button></div>
+ <label style="font-weight:400;display:flex;gap:10px;align-items:center"><input type="checkbox" id="cat-stock" style="width:auto" onchange="buildCat()"><span>Only show items in stock</span></label>
+ <textarea id="cat-txt" style="min-height:220px"></textarea>
+ <button onclick="sendCat()">Send on WhatsApp</button>
+ <button class="alt" onclick="copyCat()">Copy text</button>
+</div></div>
 <div id="offline">No internet. Some things may not work.</div>
 <div id="toast"></div>
 <nav id="nav">
@@ -452,13 +509,14 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 function k(n){return "KES "+Math.round(n).toLocaleString("en-US")}
 function toast(m){if(/failed to fetch|networkerror|load failed/i.test(m))m="No internet. Check your connection.";if(/row-level security/i.test(m))m="Your plan has ended. Please pay to continue.";m=t(m);var e=$("toast");e.textContent=m;e.style.display="block";clearTimeout(e._h);e._h=setTimeout(function(){e.style.display="none"},Math.max(3500,m.length*60))}
 function show(id){["boot","auth","setup","wait","app","newpw"].forEach(function(x){$(x).classList.toggle("on",x===id)});$("nav").classList.toggle("on",id==="app");$("fab").classList.toggle("on",id==="app");$("outBtn").style.display=(id==="auth"||id==="newpw"||id==="boot")?"none":"inline-block";if(id!=="app")$("hdPill").style.display="none";if(id==="auth")renderSaved()}
-function go(v){if(isWorker&&["debts","staff","report","stock","more","exp","sup"].indexOf(v)>-1)v="home";var nv=["staff","exp","sup","report"].indexOf(v)>-1?"more":v;document.body.classList.toggle("vhome",v==="home");
+function go(v){if(isWorker&&["debts","staff","report","stock","more","exp","sup","cust","cclose"].indexOf(v)>-1)v="home";var nv=["staff","exp","sup","report","cust","cclose"].indexOf(v)>-1?"more":v;document.body.classList.toggle("vhome",v==="home");
  document.querySelectorAll(".view").forEach(function(e){e.classList.toggle("on",e.id===v)});
  document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===nv)});
  draw();window.scrollTo(0,0);
 }
 async function boot(){
  try{var r=await sb.auth.getSession();U=r.data.session?r.data.session.user:null}catch(e){}
+ if(!U&&!navigator.onLine){var oc=readCache();if(oc)U=oc.user}
  if(U){var c=cfg();if(c&&c.h&&!justRefreshed())showLock();else enter()}else show("auth");
 }
 function tab(x){up=x;$("t-in").classList.toggle("sel",!x);$("t-up").classList.toggle("sel",x);$("up-extra").style.display=x?"block":"none";$("authBtn").textContent=t(x?"Create account":"Log in");$("pw").autocomplete=x?"new-password":"current-password"}
@@ -501,6 +559,7 @@ async function openSet(){
  }
 }
 async function logout(){
+ if(qget().length&&!confirm(t("You have sales that are not synced yet. Log out anyway? They stay on this phone and sync when you log in again.")))return;
  var p=$("outpw").value;
  if(!p){toast("Type your password to log out.");return}
  var r=await sb.auth.signInWithPassword({email:U.email,password:p});
@@ -546,7 +605,10 @@ async function reRequest(){
 }
 async function enter(again){
  if(rec){show("newpw");return}
+ if(!navigator.onLine){var oc0=readCache(U&&U.id);if(oc0){useCache(oc0);return}}
  var c=await sb.rpc("my_context");
+ if(c.error&&isNetErr(c.error)){var oc1=readCache(U&&U.id);if(oc1){useCache(oc1);return}}
+ if(!c.error)OFF=false;
  if(c.error){$("bsp").style.display="none";$("bmsg").textContent=t("Could not load. Check your internet.");$("retry").style.display="block";show("boot");return}
  var x=CTX=c.data||{};
  isWorker=x.role==="worker";document.body.classList.toggle("worker",isWorker);
@@ -561,7 +623,7 @@ async function enter(again){
  B={id:x.business_id,name:x.business_name};
  $("bn").textContent=B.name;show("app");
  if(!isWorker)loadPo();
- loadSub();await load();go("home");
+ loadSub();await load();go("home");syncQueue();
 }
 var ALL=[],DEL=[];
 async function load(){
@@ -579,7 +641,7 @@ async function load(){
  A=AT.filter(function(a){return !a.sign_out&&new Date(a.sign_in).toDateString()===new Date().toDateString()});
  PR={};(r[3].data||[]).forEach(function(p){PR[p.user_id]=p});
  await loadExtras(ms);
- loaded=true;loading=false;loadErr=false;draw();
+ loaded=true;loading=false;loadErr=false;draw();saveCache();
 }
 function pay(m){
  mode=m;["cash","mpesa","credit"].forEach(function(x){$("p-"+x).classList.toggle("sel",x===m)});
@@ -591,13 +653,16 @@ async function saveSale(){
  if(!(a>0)){toast("Please write the amount.");return}
  if(mode==="credit"&&(!c||p.length<10)){toast("For Pay later, write the customer’s name and phone.");return}
  busy=true;$("saveBtn").disabled=true;
- var o={business_id:B.id,item:it,amount:a,customer:c||null,phone:p||null,pay_type:mode,paid:mode!=="credit"};if(CART.length)o.lines=CART.map(function(x){return{pid:x.pid,qty:x.qty,price:x.price}});
- var r=await sb.from("sales").insert(o).select().single();
+ var o={id:uuid(),business_id:B.id,item:it,amount:a,customer:c||null,phone:p||null,pay_type:mode,paid:mode!=="credit"};
+ if(CART.length)o.lines=CART.map(function(x){return{pid:x.pid,qty:x.qty,price:x.price}});
+ var off=!navigator.onLine,r=null;
+ if(!off){r=await sb.from("sales").insert(o);if(r.error&&isNetErr(r.error))off=true}
  busy=false;$("saveBtn").disabled=false;
+ if(off){enqueue(o);resetSell();toast("Saved on this phone. It will sync when the internet is back.");go("home");return}
  if(r.error){toast("Not saved: "+r.error.message);return}
- ["item","amt","cust","ph"].forEach(function(x){$(x).value=""});$("amt").readOnly=false;
- CART=[];drawCart();toast("Sale saved.");await load();go("home");openReceipt(r.data.id);
+ resetSell();toast("Sale saved.");await load();go("home");openReceipt(o.id);
 }
+function resetSell(){["item","amt","cust","ph"].forEach(function(x){$(x).value=""});$("amt").readOnly=false;CART=[];drawCart()}
 async function markPaid(id){var s=byId(id);if(!s)return;var r=await sb.rpc("add_payment",{p_sale:id,p_amount:bal(s),p_method:"cash"});if(r.error){toast(r.error.message);return}toast("Debt cleared.");await load()}
 async function addStaff(){
  var n=$("sn").value.trim();if(!n){toast("Write the worker’s name.");return}
@@ -711,16 +776,18 @@ function num(x){return +x||0}
 function todayStr(){var d=new Date();return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
 function outOf(p){return isWorker?p.in_stock===false:num(p.stock)<=0}
 async function loadExtras(ms){
- try{var n0=new Date(),ms2=new Date(n0.getFullYear(),n0.getMonth()-2,1);
-  if(isWorker){var w=await sb.rpc("worker_products");PRODS=w.data||[];EXP=[];SUPS=[];BILLS=[];MOV=[];PAYS=[];return}
+ try{var n0=new Date(),ms2=new Date(n0.getFullYear(),n0.getMonth()-2,1),day7=new Date(n0.getTime()-7*864e5).toISOString().slice(0,10);
+  if(isWorker){var w=await sb.rpc("worker_products");PRODS=w.data||[];EXP=[];SUPS=[];BILLS=[];MOV=[];PAYS=[];CUSTS=[];var wc=await sb.from("closings").select("*").gte("day",todayStr());CLOSE=wc.data||[];return}
   var x=await Promise.all([
    sb.from("products").select("*").eq("business_id",B.id).eq("active",true).order("name"),
    sb.from("expenses").select("*").eq("business_id",B.id).is("deleted_at",null).order("spent_at",{ascending:false}),
    sb.from("suppliers").select("*").eq("business_id",B.id).is("removed_at",null).order("name"),
    sb.from("supplier_bills").select("*").eq("business_id",B.id).is("deleted_at",null).order("created_at",{ascending:false}),
    sb.from("stock_moves").select("qty,unit_cost,kind,created_at").eq("business_id",B.id).gte("created_at",ms2.toISOString()),
-   sb.from("sale_payments").select("amount,created_at").gte("created_at",ms2.toISOString())]);
-  PRODS=x[0].data||[];EXP=x[1].data||[];SUPS=x[2].data||[];BILLS=x[3].data||[];MOV=x[4].data||[];PAYS=x[5].data||[];
+   sb.from("sale_payments").select("amount,created_at,reference").gte("created_at",ms2.toISOString()),
+   sb.from("customers").select("*").eq("business_id",B.id).is("removed_at",null),
+   sb.from("closings").select("*").eq("business_id",B.id).gte("day",day7)]);
+  PRODS=x[0].data||[];EXP=x[1].data||[];SUPS=x[2].data||[];BILLS=x[3].data||[];MOV=x[4].data||[];PAYS=x[5].data||[];CUSTS=x[6].data||[];CLOSE=x[7].data||[];
  }catch(e){}
 }
 /* selling with products */
@@ -917,10 +984,10 @@ function drawKpis(){
 function qaToggle(){qaAll=!qaAll;drawQa()}
 function drawQa(){
  var e=$("qa");if(!e)return;var tiles;
- if(isWorker)tiles=[["c1","🛒","Point of sale","go('sell')"],["c2","📥","Record stock received","openWkStock()"],["c5","🙂","Profile","openProfile()"]];
+ if(isWorker)tiles=[["c1","🛒","Point of sale","go('sell')"],["c2","📥","Record stock received","openWkStock()"],["c3","💬","Paste M-Pesa SMS","openMp()"],["c4","💵","Close my day","openCloseDay()"],["c5","🙂","Profile","openProfile()"]];
  else{
   var f=[["c1","🛒","Point of sale","go('sell')"],["c2","📒","Debts","go('debts')"],["c3","📦","Add product","openProd()"],["c4","💸","Record expense","openExp()"],["c5","🧾","Purchase stock","openPurchase()"]],
-   rest=[["c1","🏬","Stock","go('stock')"],["c2","👥","Staff","go('staff')"],["c3","🚚","Suppliers","go('sup')"],["c4","🏷️","Add supplier","openSupAdd()"],["c5","📊","Reports","go('report')"],["c1","🙂","Profile","openProfile()"]],
+   rest=[["c1","🏬","Stock","go('stock')"],["c2","👥","Staff","go('staff')"],["c3","🚚","Suppliers","go('sup')"],["c4","🏷️","Add supplier","openSupAdd()"],["c5","📊","Reports","go('report')"],["c1","🧑‍🤝‍🧑","Customers","go('cust')"],["c2","💵","Close the day","go('cclose')"],["c3","💬","Paste M-Pesa SMS","openMp()"],["c4","📣","Share catalogue","openCat()"],["c5","🙂","Profile","openProfile()"]],
    mo=["c2","⋯","More","go('more')"];
   tiles=qaAll?f.concat(rest,[mo]):f.concat([mo]);
  }
@@ -940,6 +1007,174 @@ function pl(){
  var r=range("month"),m=metrics(r.s,r.e),gp=m.sales-m.cg,net=gp-m.exps;
  return '<h2>'+t("Profit this month")+'</h2><div class="card '+(net>=0?'ok':'owe')+'"><div class="mute">Net profit</div><div class="big">'+k(net)+'</div></div><div class="card"><div class="row"><span>Sales</span><b>'+k(m.sales)+'</b></div><div class="row"><span>Cost of goods sold</span><b>'+k(m.cg)+'</b></div><div class="row"><span>Gross profit</span><b>'+k(gp)+'</b></div><div class="row"><span>Expenses</span><b>'+k(m.exps)+'</b></div></div><p class="mute">'+t("Sales not picked from Products have no cost, so profit may look higher.")+'</p>';
 }
+/* ---- 1. works offline ---- */
+var OFF=false,syncing=false,CUSTS=[],CLOSE=[],CLIST=[],MP=null,custKey=null;
+function qk(){return "be_q_"+(U&&U.id)}
+function qget(){try{return JSON.parse(localStorage.getItem(qk()))||[]}catch(e){return[]}}
+function qput(a){try{localStorage.setItem(qk(),JSON.stringify(a))}catch(e){}}
+function isNetErr(e){var m=(e&&e.message)||String(e||"");return !navigator.onLine||/failed to fetch|networkerror|load failed|network request failed|fetch/i.test(m)}
+function uuid(){return crypto.randomUUID?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,function(c){var r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)})}
+function enqueue(body){var a=qget();a.push({body:body,ts:Date.now()});qput(a);drawQueue()}
+function qdel(i){if(!confirm(t("Discard this sale?")))return;var a=qget();a.splice(i,1);qput(a);drawQueue()}
+function drawQueue(){
+ var e=$("pendList");if(!e)return;var a=qget();
+ e.innerHTML=a.length?'<div class="card owe"><b>'+a.length+' '+t("sales waiting to sync")+'</b>'+a.map(function(x,i){return '<div class="mute" style="margin-top:6px">'+esc(itemsLine(x.body.item))+' · '+k(x.body.amount)+(x.err?' · '+esc(x.err):'')+' <a href="#" onclick="qdel('+i+');return false">'+t("Discard")+'</a></div>'}).join("")+'<button class="sm" onclick="syncQueue()">'+t("Sync now")+'</button></div>':"";
+}
+async function syncQueue(){
+ if(syncing||!U||!B||!navigator.onLine)return;var a=qget();if(!a.length)return;
+ syncing=true;var done=0;
+ try{
+  await sb.auth.getSession();
+  for(var i=0;i<a.length;i++){
+   var it=a[i],o=Object.assign({},it.body,{client_ts:new Date(it.ts).toISOString()}),r=await sb.from("sales").insert(o);
+   if(!r.error||r.error.code==="23505"){a[i]=null;done++;continue}
+   if(isNetErr(r.error))break;
+   it.err=r.error.message;
+  }
+ }catch(e){}
+ qput(a.filter(Boolean));syncing=false;
+ if(done){toast(L==="sw"?"Mauzo "+done+" yameunganishwa.":done+" sale(s) synced.");await load()}else drawQueue();
+}
+function saveCache(){if(!U||!B)return;try{localStorage.setItem("be_cache_"+U.id,JSON.stringify({user:{id:U.id,email:U.email},ctx:CTX,pf:PF,biz:B,prods:PRODS}));localStorage.setItem("be_last_uid",U.id)}catch(e){}}
+function readCache(uid){try{uid=uid||localStorage.getItem("be_last_uid");return uid?JSON.parse(localStorage.getItem("be_cache_"+uid)):null}catch(e){return null}}
+function useCache(c){
+ OFF=true;U=U||c.user;CTX=c.ctx;PF=c.pf;B=c.biz;PRODS=c.prods||[];
+ isWorker=!!(CTX&&CTX.role==="worker");document.body.classList.toggle("worker",isWorker);
+ S=[];ALL=[];DEL=[];W=[];MEM=[];A=[];AT=[];EXP=[];SUPS=[];BILLS=[];MOV=[];PAYS=[];CUSTS=[];CLOSE=[];
+ $("bn").textContent=B.name;show("app");loaded=true;loading=false;setHdAva();draw();go("sell");
+ toast("You are offline. You can still record sales.");
+}
+/* ---- 2. paste the M-Pesa message ---- */
+function p9(x){return String(x||"").replace(/\D/g,"").slice(-9)}
+function parseMpesa(txt){
+ var z=String(txt||"").replace(/\s+/g," ").trim(),m,code=(m=z.match(/\b([A-Z0-9]{10})\b\s+Confirmed/i))?m[1].toUpperCase():null;
+ var amt=(m=z.match(/Ksh\.?\s*([\d,]+(?:\.\d{1,2})?)/i))?parseFloat(m[1].replace(/,/g,"")):0,name="",phone="";
+ m=z.match(/from\s+(.+?)\s+((?:\+?254|0)[\d*\s]{8,12}\d)/i);
+ if(m){name=m[1].trim();phone=m[2].replace(/\s/g,"")}else{m=z.match(/from\s+([A-Za-z .'-]+?)(?:\s+on\s|\.|\s+Acc)/i);if(m)name=m[1].trim()}
+ var when=(m=z.match(/on\s+(\d{1,2}\/\d{1,2}\/\d{2,4})\s+at\s+(\d{1,2}:\d{2}\s*[AP]M)/i))?m[1]+" "+m[2]:"";
+ var recv=/received|\bfrom\b/i.test(z)&&!/\bsent to\b|paid to|withdraw|bought/i.test(z);
+ return{code:code,amount:amt,name:name,phone:phone,when:when,ok:!!(code&&amt>0&&recv)};
+}
+function nameScore(a,b){var A=String(a||"").toLowerCase().split(/\s+/).filter(Boolean),Bs=String(b||"").toLowerCase().split(/\s+/).filter(Boolean);if(!A.length||!Bs.length)return 0;var h=0;A.forEach(function(w){if(Bs.indexOf(w)>-1)h++});return h/A.length}
+function mpMatches(m){
+ return S.filter(function(s){return !s.paid}).map(function(s){var sc=0;if(m.phone&&m.phone.indexOf("*")<0&&s.phone&&p9(m.phone)===p9(s.phone))sc+=3;sc+=nameScore(m.name,s.customer)*2;if(bal(s)===m.amount)sc+=1;return{s:s,sc:sc}}).filter(function(x){return x.sc>=1}).sort(function(a,b){return b.sc-a.sc}).slice(0,5);
+}
+function mpDup(code){return S.some(function(s){return s.mpesa_receipt===code})||PAYS.some(function(x){return x.reference===code})}
+function openMp(){$("mp-txt").value="";$("mp-res").innerHTML="";MP=null;$("mpM").classList.add("on");tr($("mpM"))}
+async function pasteMp(){try{$("mp-txt").value=await navigator.clipboard.readText();readMp()}catch(e){toast("Paste the message first.")}}
+function readMp(){
+ var m=MP=parseMpesa($("mp-txt").value),h="";
+ if(!$("mp-txt").value.trim()){toast("Paste the message first.");return}
+ if(!m.ok){$("mp-res").innerHTML='<div class="card owe">'+t("I could not read this message. Paste the full M-Pesa message you received.")+'</div>';return}
+ h='<div class="card ok"><div class="big" style="font-size:28px">'+k(m.amount)+'</div><div>'+esc(m.name||"?")+(m.phone?' · '+esc(m.phone):'')+'</div><div class="mute">'+esc(m.code)+(m.when?' · '+esc(m.when):'')+'</div></div>';
+ if(mpDup(m.code)){$("mp-res").innerHTML=h+'<div class="card owe">'+t("This message was already recorded.")+'</div>';return}
+ if(!isWorker){
+  var ms=mpMatches(m);
+  if(ms.length){h+='<h2>'+t("Matching debts")+'</h2>';ms.forEach(function(x){var s=x.s;h+='<div class="card"><div class="row"><b>'+esc(s.customer||"")+'</b><b>'+k(bal(s))+'</b></div><div class="mute">'+esc(itemsLine(s.item))+'</div><button class="sm" onclick="applyMp(\''+s.id+'\')">'+t("Apply")+' '+k(Math.min(m.amount,bal(s)))+'</button></div>'})}
+  else h+='<p class="mute">'+t("No matching debt found.")+'</p>';
+ }
+ h+='<button class="alt" onclick="mpNewSale()">'+t("Record as a new paid sale")+'</button>';
+ $("mp-res").innerHTML=h;
+}
+async function applyMp(id){
+ var s=byId(id);if(!s||!MP)return;
+ var r=await sb.rpc("apply_mpesa_payment",{p_sale:id,p_amount:Math.min(MP.amount,bal(s)),p_code:MP.code});
+ if(r.error){toast(r.error.message);return}
+ closeM("mpM");toast("Payment applied.");await load();
+}
+async function mpNewSale(){
+ if(!MP)return;var ph=/^(?:\+?254\d{9}|0\d{9})$/.test(MP.phone||"")?MP.phone:null;
+ var o={id:uuid(),business_id:B.id,item:"M-Pesa payment",amount:MP.amount,customer:MP.name||null,phone:ph,pay_type:"mpesa",paid:true,mpesa_receipt:MP.code};
+ var off=!navigator.onLine,r=null;
+ if(!off){r=await sb.from("sales").insert(o);if(r.error&&isNetErr(r.error))off=true}
+ if(off){enqueue(o);closeM("mpM");toast("Saved on this phone. It will sync when the internet is back.");return}
+ if(r.error){toast(r.error.message);return}
+ closeM("mpM");toast("Sale saved.");await load();
+}
+/* ---- 3. customers and statements ---- */
+function ckey(phone,name){var q=p9(phone);return q.length>=9?"p"+q:"n"+String(name||"").trim().toLowerCase()}
+function buildCust(){
+ var m={};
+ S.forEach(function(s){var key=ckey(s.phone,s.customer);if(key==="n")return;var c=m[key]||(m[key]={key:key,name:s.customer||s.phone,phone:s.phone||"",sales:[],owed:0,total:0,last:0,limit:0});c.sales.push(s);c.total+=num(s.amount);c.owed+=bal(s);var ts=new Date(s.created_at).getTime();if(ts>c.last)c.last=ts;if(s.phone&&!c.phone)c.phone=s.phone});
+ CUSTS.forEach(function(r){var key=ckey(r.phone,r.name),c=m[key]||(m[key]={key:key,name:r.name,phone:r.phone||"",sales:[],owed:0,total:0,last:0});c.row=r;c.limit=num(r.credit_limit)});
+ return Object.keys(m).map(function(x){return m[x]}).sort(function(a,b){return b.owed-a.owed||b.last-a.last});
+}
+function drawCust(){
+ var e=$("custBox");if(!e)return;var q=($("csearch").value||"").trim().toLowerCase(),tot=0;
+ CLIST=buildCust().filter(function(c){return !q||(c.name||"").toLowerCase().indexOf(q)>-1||(c.phone||"").indexOf(q)>-1});
+ CLIST.forEach(function(c){tot+=c.owed});
+ var h='<p class="mute">'+CLIST.length+' · '+t("Owed to you")+' '+k(tot)+'</p>';
+ if(!CLIST.length)h+='<div class="card mute">No customers yet. They appear when you record a sale with a customer name.</div>';
+ CLIST.forEach(function(c,i){var over=c.limit>0&&c.owed>c.limit;
+  h+='<div class="card" style="cursor:pointer" onclick="openCustAt('+i+')"><div class="row"><b>'+esc(c.name)+'</b><b'+(c.owed>0?' class="neg"':'')+'>'+k(c.owed)+'</b></div><div class="mute">'+esc(c.phone||"")+' · '+t("Bought")+' '+k(c.total)+(c.last?' · '+new Date(c.last).toLocaleDateString("en-GB"):'')+'</div>'+(over?'<span class="tag o">'+t("Over credit limit")+'</span>':c.limit>0?'<span class="tag">'+t("Limit")+' '+k(c.limit)+'</span>':'')+'</div>';
+ });
+ e.innerHTML=h;
+}
+function stmtText(c){
+ var open=c.sales.filter(function(s){return !s.paid}).sort(function(a,b){return new Date(a.created_at)-new Date(b.created_at)}),sw=L==="sw";
+ var lines=open.map(function(s){return "• "+new Date(s.created_at).toLocaleDateString("en-GB")+" "+itemsLine(s.item)+": "+k(bal(s))});
+ return B.name+"\n"+(sw?"Taarifa ya akaunti: ":"Account statement: ")+c.name+"\n"+new Date().toLocaleDateString("en-GB")+"\n\n"+(lines.length?lines.join("\n")+"\n\n"+(sw?"Jumla unayodaiwa: ":"Total you owe: ")+k(c.owed):(sw?"Huna deni. Asante!":"You owe nothing. Thank you!"))+(lines.length?"\n"+(sw?"Tafadhali lipa kwa M-Pesa. Asante!":"Please pay by M-Pesa. Thank you!"):"");
+}
+function openCustAt(i){
+ var c=CLIST[i];if(!c)return;custKey=c.key;
+ var paid=c.total-c.owed;
+ $("cu-name").textContent=c.name;$("cu-phone").textContent=c.phone||"";
+ $("cu-total").textContent=k(c.total);$("cu-paid").textContent=k(paid);$("cu-owed").textContent=k(c.owed);
+ $("cu-limit").value=c.limit||"";$("cu-note").value=(c.row&&c.row.note)||"";
+ $("cu-wa").href="https://wa.me/"+(c.phone?phoneWa(c.phone):"")+"?text="+encodeURIComponent(stmtText(c));
+ var call=$("cu-call");if(c.phone){call.href="tel:"+c.phone;call.style.display="block"}else call.style.display="none";
+ $("cu-hist").innerHTML=c.sales.slice().sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at)}).slice(0,25).map(function(s){return '<div class="card"><div class="row"><b>'+k(s.amount)+'</b><span class="tag'+(s.paid?'':' o')+'">'+t(s.paid?"Paid":"Owes")+'</span></div><div class="mute">'+new Date(s.created_at).toLocaleDateString("en-GB")+' · '+esc(itemsLine(s.item))+'</div></div>'}).join("");
+ $("custM").classList.add("on");tr($("custM"));
+}
+async function saveCust(){
+ var c=CLIST.filter(function(x){return x.key===custKey})[0];if(!c)return;
+ var lim=num($("cu-limit").value),o={credit_limit:lim>0?lim:null,note:$("cu-note").value.trim()||null};
+ var r=c.row?await sb.from("customers").update(o).eq("id",c.row.id):await sb.from("customers").insert(Object.assign({business_id:B.id,name:c.name,phone:c.phone||null},o));
+ if(r.error){toast(r.error.message);return}
+ closeM("custM");toast("Customer saved.");await load();
+}
+/* ---- 4. daily cash closing ---- */
+function diffTag(r){var d=num(r.counted)-num(r.expected);return d<0?'<span class="tag o">▼ '+k(-d)+' '+t("short")+'</span>':d>0?'<span class="tag">▲ '+k(d)+' '+t("over")+'</span>':'<span class="tag">✓ '+t("Balanced")+'</span>'}
+async function openCloseDay(){
+ var r=await sb.rpc("my_expected_cash");if(r.error){toast(r.error.message);return}
+ $("cd-exp").textContent=k(r.data);$("cd-cnt").value="";$("cd-note").value="";$("cdM").classList.add("on");tr($("cdM"));
+}
+async function saveClose(){
+ var v=$("cd-cnt").value;if(v===""){toast("Enter the cash you counted.");return}
+ var r=await sb.rpc("close_day",{p_counted:num(v),p_note:$("cd-note").value.trim()||null});
+ if(r.error){toast(r.error.message);return}
+ closeM("cdM");toast("Cash closing saved.");await load();
+}
+function drawClose(){
+ var today=todayStr();
+ if(isWorker){
+  var me=CLOSE.filter(function(r){return r.user_id===(U&&U.id)&&r.day===today})[0],e=$("wkClose");if(!e)return;
+  e.innerHTML=me?'<div class="row"><div><b>'+t("Day closed")+' ✓</b><div class="mute">'+t("Expected")+' '+k(me.expected)+' · '+t("Counted")+' '+k(me.counted)+'</div></div>'+diffTag(me)+'</div><button class="alt sm" onclick="openCloseDay()">'+t("Change")+'</button>':'<div class="row"><div><b>'+t("Close my day")+'</b><div class="mute">'+t("Count your cash at the end of your shift.")+'</div></div><button class="sm" onclick="openCloseDay()">'+t("Close")+'</button></div>';
+  return;
+ }
+ var inp=$("cl-date");if(!inp)return;if(!inp.value)inp.value=today;var day=inp.value;
+ var people=[{uid:U&&U.id,name:(PF&&PF.full_name)||t("You (boss)")}].concat(W.filter(function(w){return w.user_id}).map(function(w){return{uid:w.user_id,name:(PR[w.user_id]&&PR[w.user_id].full_name)||w.name}}));
+ var h="",short=[];
+ people.forEach(function(p){
+  var r=CLOSE.filter(function(x){return x.user_id===p.uid&&x.day===day})[0];
+  h+='<div class="card"><div class="row"><b>'+esc(p.name)+'</b>'+(r?diffTag(r):'<span class="tag o">'+t("Not closed yet")+'</span>')+'</div>'+(r?'<div class="mute">'+t("Expected")+' '+k(r.expected)+' · '+t("Counted")+' '+k(r.counted)+(r.note?' · '+esc(r.note):'')+'</div>':'')+'</div>';
+ });
+ $("clList").innerHTML=h;
+ CLOSE.filter(function(x){return x.day===today&&num(x.counted)<num(x.expected)}).forEach(function(x){var nm=x.user_id===(U&&U.id)?t("You (boss)"):((PR[x.user_id]&&PR[x.user_id].full_name)||"?");short.push(esc(nm)+' −'+k(num(x.expected)-num(x.counted)))});
+ $("cashBar").innerHTML=short.length?'<div class="card owe"><b>'+t("Cash shortage today")+'</b><div>'+short.join('<br>')+'</div><button class="sm" onclick="go(\'cclose\')">'+t("Cash closing")+'</button></div>':"";
+}
+/* ---- 5. share catalogue ---- */
+function openCat(){
+ if(!PRODS.length){toast("Add a product first.");openProd();return}
+ $("cat-stock").checked=false;buildCat();$("catM").classList.add("on");tr($("catM"));
+}
+function buildCat(){
+ var only=$("cat-stock").checked,list=PRODS.filter(function(p){return num(p.price)>0&&(!only||num(p.stock)>0)}),sw=L==="sw";
+ var ph=PF&&PF.phone?"\n"+(sw?"Wasiliana nasi: ":"Contact us: ")+PF.phone:"";
+ $("cat-txt").value=(sw?"Orodha ya bei — ":"Price list — ")+B.name+"\n\n"+(list.length?list.map(function(p){return "• "+p.name+" — "+k(p.price)+(p.unit&&p.unit!=="pcs"?" / "+p.unit:"")}).join("\n"):t("No products with a price yet."))+ph+"\n\n"+(sw?"Karibu!":"Welcome!");
+}
+function sendCat(){window.open("https://wa.me/?text="+encodeURIComponent($("cat-txt").value),"_blank")}
+async function copyCat(){try{await navigator.clipboard.writeText($("cat-txt").value);toast("Copied.")}catch(e){$("cat-txt").select();toast("Select and copy the text.")}}
 function monthStats(id){
  var days={},ms=0,td=new Date().toDateString();
  AT.forEach(function(a){if(a.staff_id!==id)return;var si=new Date(a.sign_in).getTime();days[new Date(a.sign_in).toDateString()]=1;
@@ -957,6 +1192,22 @@ function byStaff(){
 function phoneWa(p){p=String(p||"").replace(/\D/g,"");if(p.indexOf("254")===0)return p;return "254"+p.replace(/^0/,"")}
 var L="en",loaded=false,loading=false,loadErr=false,editId=null,emode="cash";
 var D={
+"Customers":"Wateja","Search name or phone":"Tafuta jina au simu","Owed to you":"Unadaiwa","No customers yet. They appear when you record a sale with a customer name.":"Hakuna wateja bado. Wataonekana ukiandika mauzo yenye jina la mteja.",
+"Bought":"Alinunua","Over credit limit":"Amezidi kikomo cha deni","Limit":"Kikomo","Total bought":"Jumla alinunua","Send statement on WhatsApp":"Tuma taarifa kwa WhatsApp","Credit limit (KES). 0 = no limit":"Kikomo cha deni (KES). 0 = hakuna kikomo",
+"Note":"Maelezo","History":"Historia","Customer saved.":"Mteja amehifadhiwa.","Paste M-Pesa message":"Bandika ujumbe wa M-Pesa","Paste M-Pesa SMS":"Bandika SMS ya M-Pesa",
+"Copy the M-Pesa confirmation message from your SMS and paste it here. Boss Eye reads the amount and name and matches it to a debt. No fees.":"Nakili ujumbe wa uthibitisho wa M-Pesa kutoka SMS na ubandike hapa. Boss Eye husoma kiasi na jina na kulinganisha na deni. Hakuna ada.",
+"Paste from clipboard":"Bandika kutoka clipboard","Read message":"Soma ujumbe","I could not read this message. Paste the full M-Pesa message you received.":"Sikuweza kusoma ujumbe huu. Bandika ujumbe kamili wa M-Pesa uliopokea.",
+"This message was already recorded.":"Ujumbe huu umeshaandikwa.","Matching debts":"Madeni yanayolingana","Apply":"Tumia","No matching debt found.":"Hakuna deni linalolingana.","Record as a new paid sale":"Andika kama mauzo mapya yaliyolipwa",
+"Payment applied.":"Malipo yamewekwa.","M-Pesa payment":"Malipo ya M-Pesa","Paste the message first.":"Bandika ujumbe kwanza.","Cash closing":"Kuhesabu pesa za siku",
+"At the end of the day, each person counts the cash they have. Boss Eye compares it with what the sales say.":"Mwisho wa siku, kila mtu anahesabu pesa alizonazo. Boss Eye inalinganisha na mauzo.",
+"Day":"Siku","Close my day":"Maliza siku yangu","Close the day":"Maliza siku","Day closed":"Siku imefungwa","Expected":"Inatarajiwa","Counted":"Imehesabiwa","Change":"Badilisha",
+"Count your cash at the end of your shift.":"Hesabu pesa zako mwisho wa zamu yako.","Not closed yet":"Bado haijafungwa","Balanced":"Sawa","short":"pungufu","over":"zaidi",
+"Expected from your cash sales today":"Inayotarajiwa kutoka mauzo yako ya pesa taslimu leo","Cash you counted":"Pesa ulizohesabu","Enter the cash you counted.":"Weka pesa ulizohesabu.",
+"Cash shortage today":"Upungufu wa pesa leo","Cash closing saved.":"Hesabu ya pesa imehifadhiwa.","Share catalogue":"Shiriki orodha ya bidhaa","Only show items in stock":"Onyesha bidhaa zilizopo tu",
+"Send on WhatsApp":"Tuma kwa WhatsApp","Copy text":"Nakili maandishi","Copied.":"Imenakiliwa.","No products with a price yet.":"Hakuna bidhaa zenye bei bado.","Select and copy the text.":"Chagua na unakili maandishi.",
+"sales waiting to sync":"mauzo yanasubiri kuunganishwa","Discard":"Futa","Sync now":"Unganisha sasa","Discard this sale?":"Ufute mauzo haya?",
+"Saved on this phone. It will sync when the internet is back.":"Imehifadhiwa kwenye simu hii. Itaunganishwa intaneti ikirudi.","You are offline. You can still record sales.":"Huna intaneti. Bado unaweza kuandika mauzo.",
+"You have sales that are not synced yet. Log out anyway? They stay on this phone and sync when you log in again.":"Una mauzo ambayo hayajaunganishwa. Utoke hata hivyo? Yanabaki kwenye simu na yataunganishwa ukiingia tena.",
 "This week":"Wiki hii","Cash collected":"Pesa zilizokusanywa","Quick actions":"Vitendo vya haraka","View all →":"Tazama zote →","Show less":"Onyesha chache","new":"mpya",
 "Point of sale":"Mauzo (POS)","Record expense":"Andika matumizi","Purchase stock":"Nunua stock","Reports":"Ripoti","Profile":"Wasifu","Profile and settings":"Wasifu na mipangilio",
 "+ Create":"+ Unda","Create":"Unda","Add or approve staff":"Ongeza au kubali wafanyakazi","Choose a product to restock":"Chagua bidhaa ya kuongeza stock","Add a product first.":"Ongeza bidhaa kwanza.",
@@ -1496,11 +1747,11 @@ function draw(){
  $("dayWa").href="https://wa.me/?text="+encodeURIComponent(L==="sw"
   ?B.name+" · "+new Date().toLocaleDateString("en-GB")+"\nMauzo ya leo: "+k(td.tot)+"\nPesa taslimu "+k(td.cash)+" | M-Pesa "+k(td.mp)+" | Deni "+k(td.cr)+"\nBado ninadai: "+k(owed)+" (watu "+nd+")"
   :B.name+" · "+new Date().toLocaleDateString("en-GB")+"\nToday’s sales: "+k(td.tot)+"\nCash "+k(td.cash)+" | M-Pesa "+k(td.mp)+" | Credit "+k(td.cr)+"\nStill owed to me: "+k(owed)+" ("+nd+" people)");
- drawPick();if(!isWorker){drawStock();drawExp();drawSup()}
+ drawPick();drawQueue();drawClose();if(!isWorker){drawStock();drawExp();drawSup();drawCust()}
  tr(document.body);
 }
 try{L=localStorage.getItem("be_lang")==="sw"?"sw":"en"}catch(e){}
-window.addEventListener("online",net);window.addEventListener("offline",net);net();setLang(L);setInterval(planUI,60000);setInterval(function(){if(isWorker&&B)loadSub()},60000);
+window.addEventListener("online",function(){net();if(OFF){OFF=false;enter(true)}else syncQueue()});window.addEventListener("offline",net);setInterval(function(){if(qget().length)syncQueue()},30000);net();setLang(L);setInterval(planUI,60000);setInterval(function(){if(isWorker&&B)loadSub()},60000);
 boot();
 if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}
 </script>
